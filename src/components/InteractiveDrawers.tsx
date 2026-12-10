@@ -24,8 +24,8 @@ interface InteractiveDrawersProps {
   isCartOpen: boolean;
   onCloseCart: () => void;
   cart: CartEntry[];
-  onUpdateQty: (productId: number, delta: number) => void;
-  onRemoveItem: (productId: number) => void;
+  onUpdateQty: (productId: ProductItem['id'], delta: number) => void;
+  onRemoveItem: (productId: ProductItem['id']) => void;
   selectedProduct: ProductItem | null;
   onCloseProduct: () => void;
   onAddToCart: (product: ProductItem) => void;

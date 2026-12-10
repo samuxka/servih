@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { MoveLeft, MoveRight, Plus, Check, ArrowUpRight, Layers } from 'lucide-react';
-import { Language, PRODUCTS, ProductItem } from '../data/siteData';
+import { Language, ProductItem } from '../data/siteData';
 import { ScrollBlurReveal } from './ScrollBlurReveal';
 
 interface ProductsCarouselProps {
+  products: ProductItem[];
   lang: Language;
   activeCategoryFilter: string | null;
   onClearFilter: () => void;
@@ -13,6 +14,7 @@ interface ProductsCarouselProps {
 }
 
 export const ProductsCarousel: React.FC<ProductsCarouselProps> = ({
+  products,
   lang,
   activeCategoryFilter,
   onClearFilter,
@@ -21,21 +23,21 @@ export const ProductsCarousel: React.FC<ProductsCarouselProps> = ({
   onOpenCatalog,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [addedId, setAddedId] = useState<number | null>(null);
+  const [addedId, setAddedId] = useState<ProductItem['id'] | null>(null);
   const [cardColorPreview, setCardColorPreview] = useState<
-    Record<number, string>
+    Record<ProductItem['id'], string>
   >({ 1: 'rose', 2: 'bege', 3: 'preto' });
 
   const filteredProducts = activeCategoryFilter
-    ? PRODUCTS.filter(
+    ? products.filter(
         (p) =>
           p.categoryEn.toLowerCase() === activeCategoryFilter.toLowerCase() ||
           p.categoryPt.toLowerCase() === activeCategoryFilter.toLowerCase()
       )
-    : PRODUCTS;
+    : products;
 
   const displayList =
-    filteredProducts.length > 0 ? filteredProducts : PRODUCTS;
+    filteredProducts.length > 0 ? filteredProducts : products;
 
   const handleSlide = (direction: 'left' | 'right') => {
     const container = scrollContainerRef.current;

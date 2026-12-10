@@ -47,7 +47,8 @@ export interface ColorVariant {
 }
 
 export interface ProductItem {
-  id: number;
+  id: number | string;
+  priceAmount?: number;
   namePt: string;
   nameEn: string;
   categoryPt: string;

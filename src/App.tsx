@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ShoppingCart, Globe, ChevronDown, ArrowRight } from 'lucide-react';
-import { CATEGORIES, CategoryItem, Language, ProductItem } from './data/siteData';
+import { CATEGORIES, PRODUCTS, CategoryItem, Language, ProductItem } from './data/siteData';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { CategoriesSection } from './components/CategoriesSection';
@@ -10,7 +10,12 @@ import { CtaFooterSection } from './components/CtaFooterSection';
 import { CatalogPage } from './components/CatalogPage';
 import { CartEntry, InteractiveDrawers } from './components/InteractiveDrawers';
 
+import { fetchPublicProducts } from './data/publicCatalog';
+
 export function App() {
+  const [adminProducts, setAdminProducts] = useState<ProductItem[]>([]);
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
+  const products = [...adminProducts, ...PRODUCTS];
   const [lang, setLang] = useState<Language>('pt');
   const [currentPage, setCurrentPage] = useState<'home' | 'catalog'>('home');
   const [cart, setCart] = useState<CartEntry[]>([]);
@@ -33,6 +38,19 @@ export function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchPublicProducts(controller.signal)
+      .then((items) => {
+        setAdminProducts(items);
+        setCatalogUnavailable(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCatalogUnavailable(true);
+      });
+    return () => controller.abort();
+  }, [currentPage]);
+
   const handleAddToCart = (product: ProductItem) => {
     setCart((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
@@ -47,7 +65,7 @@ export function App() {
     });
   };
 
-  const handleUpdateQty = (productId: number, delta: number) => {
+  const handleUpdateQty = (productId: ProductItem['id'], delta: number) => {
     setCart((prev) =>
       prev
         .map((item) =>
@@ -59,7 +77,7 @@ export function App() {
     );
   };
 
-  const handleRemoveItem = (productId: number) => {
+  const handleRemoveItem = (productId: ProductItem['id']) => {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
@@ -78,6 +96,8 @@ export function App() {
     <div className="min-h-screen bg-[#fdfbf7] text-[#2d2613] relative">
       {currentPage === 'catalog' ? (
         <CatalogPage
+          products={products}
+          catalogUnavailable={catalogUnavailable}
           lang={lang}
           setLang={setLang}
           initialCategory={activeCategoryFilter}
@@ -226,6 +246,7 @@ export function App() {
 
           {/* 4. Horizontal Product Slider with "Ver tudo" Link & Long Arrow Controls */}
           <ProductsCarousel
+            products={products}
             lang={lang}
             activeCategoryFilter={activeCategoryFilter}
             onClearFilter={() => setActiveCategoryFilter(null)}

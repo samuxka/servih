@@ -13,13 +13,14 @@ import {
 import {
   CATEGORIES,
   Language,
-  PRODUCTS,
   ProductItem,
 } from '../data/siteData';
 import { ScrollBlurReveal } from './ScrollBlurReveal';
 import { CtaFooterSection } from './CtaFooterSection';
 
 interface CatalogPageProps {
+  products: ProductItem[];
+  catalogUnavailable: boolean;
   lang: Language;
   setLang: (l: Language) => void;
   initialCategory: string | null;
@@ -33,6 +34,8 @@ interface CatalogPageProps {
 }
 
 export const CatalogPage: React.FC<CatalogPageProps> = ({
+  products,
+  catalogUnavailable,
   lang,
   setLang,
   initialCategory,
@@ -51,9 +54,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [sortBy, setSortBy] = useState<
     'featured' | 'price-asc' | 'price-desc' | 'name'
   >('featured');
-  const [addedId, setAddedId] = useState<number | null>(null);
+  const [addedId, setAddedId] = useState<ProductItem['id'] | null>(null);
   const [cardColorPreview, setCardColorPreview] = useState<
-    Record<number, string>
+    Record<ProductItem['id'], string>
   >({ 1: 'rose', 2: 'bege', 3: 'preto' });
 
   useEffect(() => {
@@ -67,12 +70,23 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   }, [initialCategory]);
 
   const parsePrice = (p: ProductItem) => {
+    if (p.priceAmount !== undefined) return p.priceAmount;
     const raw = lang === 'pt' ? p.pricePt : p.priceEn;
     const num = parseFloat(raw.replace(/[^\d.,]/g, '').replace(',', '.'));
     return isNaN(num) ? 0 : num;
   };
 
-  const filteredProducts = PRODUCTS.filter((product) => {
+  const categories = new Map(
+    CATEGORIES.map(({ id, namePt, nameEn }) => [namePt.toLowerCase(), { id, namePt, nameEn }])
+  );
+  for (const product of products) {
+    const key = product.categoryPt.toLowerCase();
+    if (!categories.has(key)) {
+      categories.set(key, { id: key, namePt: product.categoryPt, nameEn: product.categoryEn });
+    }
+  }
+
+  const filteredProducts = products.filter((product) => {
     const matchesCategory =
       selectedCategory === 'ALL' ||
       product.categoryPt.toLowerCase() === selectedCategory.toLowerCase() ||
@@ -94,7 +108,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       const nameB = lang === 'pt' ? b.namePt : b.nameEn;
       return nameA.localeCompare(nameB);
     }
-    return a.id - b.id;
+    return 0;
   });
 
   const handleQuickAdd = (e: React.MouseEvent, product: ProductItem) => {
@@ -107,6 +121,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#fdfbf7] text-[#2d2613]">
+      {catalogUnavailable && (
+        <p role="status" className="p-3 text-center text-sm text-[#786b4c]">
+          {lang === 'pt' ? 'Os produtos do painel estão temporariamente indisponíveis.' : 'Products from the admin catalog are temporarily unavailable.'}
+        </p>
+      )}
       {/* Sticky Top Navbar with Logo Centered Relative to Page */}
       <header className="sticky top-0 z-40 bg-[#fdfbf7]/90 backdrop-blur-md border-b border-[#daab21]/25 px-6 sm:px-10 lg:px-16 h-20 flex items-center justify-between">
         {/* Left: Back to Home Button */}
@@ -215,10 +234,10 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               }`}
             >
               {lang === 'pt' ? 'Todos os Produtos' : 'All Products'} (
-              {PRODUCTS.length})
+              {products.length})
             </button>
 
-            {CATEGORIES.map((cat) => {
+            {[...categories.values()].map((cat) => {
               const catLabel = lang === 'pt' ? cat.namePt : cat.nameEn;
               const isSelected =
                 selectedCategory.toLowerCase() === cat.namePt.toLowerCase() ||
