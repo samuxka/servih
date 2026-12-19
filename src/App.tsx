@@ -8,12 +8,17 @@ import { FaqSection } from './components/FaqSection';
 import { CtaFooterSection } from './components/CtaFooterSection';
 import { CatalogPage } from './components/CatalogPage';
 import { PrivacyPage } from './components/PrivacyPage';
+import { TermsPage } from './components/TermsPage';
 import { CartEntry, InteractiveDrawers } from './components/InteractiveDrawers';
 
 import { fetchPublicProducts, fetchSiteSettings } from './data/publicCatalog';
 
-const isPrivacyPath = () => /^\/politica-de-privacidade\/?$/.test(window.location.pathname);
-type Page = 'home' | 'catalog' | 'privacy';
+const legalPageFromPath = (): 'privacy' | 'terms' | null => {
+  if (/^\/politica-de-privacidade\/?$/.test(window.location.pathname)) return 'privacy';
+  if (/^\/termos-de-servico\/?$/.test(window.location.pathname)) return 'terms';
+  return null;
+};
+type Page = 'home' | 'catalog' | 'privacy' | 'terms';
 
 export function App() {
   const [adminProducts, setAdminProducts] = useState<ProductItem[]>([]);
@@ -21,7 +26,7 @@ export function App() {
   const products = adminProducts;
   const [site, setSite] = useState<SiteSettings>({ slides: [], faqs: [], stats: [], aboutPt: null, aboutEn: null });
   const [lang, setLang] = useState<Language>('pt');
-  const [currentPage, setCurrentPage] = useState<Page>(() => isPrivacyPath() ? 'privacy' : 'home');
+  const [currentPage, setCurrentPage] = useState<Page>(() => legalPageFromPath() || 'home');
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(
@@ -33,7 +38,7 @@ export function App() {
 
   useEffect(() => {
     const onPopState = (event: PopStateEvent) => {
-      setCurrentPage(isPrivacyPath() ? 'privacy' : event.state?.servihPage === 'catalog' ? 'catalog' : 'home');
+      setCurrentPage(legalPageFromPath() || (event.state?.servihPage === 'catalog' ? 'catalog' : 'home'));
       window.scrollTo(0, 0);
     };
     window.addEventListener('popstate', onPopState);
@@ -41,21 +46,25 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = currentPage === 'privacy'
+    document.title = currentPage === 'terms'
+      ? (lang === 'pt' ? 'Termos de Serviço | Servih' : 'Terms of Service | Servih')
+      : currentPage === 'privacy'
       ? (lang === 'pt' ? 'Política de Privacidade | Servih' : 'Privacy Policy | Servih')
       : 'SERVIH — Elegância para o lar, propósito para a vida';
     document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
   }, [currentPage, lang]);
 
-  const openPrivacy = () => {
+  const openLegalPage = (page: 'privacy' | 'terms') => {
     window.history.replaceState({ ...window.history.state, servihPage: currentPage }, '', window.location.href);
-    window.history.pushState({ servihPrivacyFrom: currentPage }, '', '/politica-de-privacidade/');
-    setCurrentPage('privacy');
+    window.history.pushState({ servihLegalFrom: currentPage }, '', page === 'privacy' ? '/politica-de-privacidade/' : '/termos-de-servico/');
+    setCurrentPage(page);
     window.scrollTo(0, 0);
   };
+  const openPrivacy = () => openLegalPage('privacy');
+  const openTerms = () => openLegalPage('terms');
 
-  const backFromPrivacy = () => {
-    if (window.history.state?.servihPrivacyFrom) {
+  const backFromLegal = () => {
+    if (window.history.state?.servihLegalFrom) {
       window.history.back();
     } else {
       window.history.replaceState(null, '', '/');
@@ -73,7 +82,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (currentPage === 'privacy') return;
+    if (currentPage === 'privacy' || currentPage === 'terms') return;
     const controller = new AbortController();
     fetchPublicProducts(controller.signal)
       .then((items) => {
@@ -122,7 +131,7 @@ export function App() {
   };
 
   useEffect(() => {
-    if (currentPage === 'privacy') return;
+    if (currentPage === 'privacy' || currentPage === 'terms') return;
     const controller = new AbortController();
     fetchSiteSettings(controller.signal).then(setSite).catch(() => {});
     return () => controller.abort();
@@ -132,8 +141,10 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#fdfbf7] text-[#2d2613] relative">
-      {currentPage === 'privacy' ? (
-        <PrivacyPage lang={lang} setLang={setLang} onBack={backFromPrivacy} />
+      {currentPage === 'terms' ? (
+        <TermsPage lang={lang} setLang={setLang} onBack={backFromLegal} />
+      ) : currentPage === 'privacy' ? (
+        <PrivacyPage lang={lang} setLang={setLang} onBack={backFromLegal} />
       ) : currentPage === 'catalog' ? (
         <CatalogPage
           products={products}
@@ -147,6 +158,7 @@ export function App() {
           onOpenStory={() => setIsStoryOpen(true)}
           onOpenContact={() => setIsContactOpen(true)}
           onOpenPrivacy={openPrivacy}
+          onOpenTerms={openTerms}
           onAddToCart={handleAddToCart}
           onSelectProduct={(p) => setSelectedProduct(p)}
         />
@@ -258,6 +270,7 @@ export function App() {
           {/* 6. Pre-Footer CTA Banner & Dark Servih Footer */}
           <CtaFooterSection
             onOpenPrivacy={openPrivacy}
+            onOpenTerms={openTerms}
             lang={lang}
             onOpenStory={() => setIsStoryOpen(true)}
             onOpenContact={() => setIsContactOpen(true)}

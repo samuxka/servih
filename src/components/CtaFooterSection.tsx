@@ -8,6 +8,7 @@ interface CtaFooterSectionProps {
   onOpenStory: () => void;
   onOpenContact: () => void;
   onOpenPrivacy: () => void;
+  onOpenTerms: () => void;
 }
 
 export const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -21,6 +22,7 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
   onOpenStory,
   onOpenContact,
   onOpenPrivacy,
+  onOpenTerms,
 }) => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
@@ -279,6 +281,17 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                   LEGAL
                 </h5>
                 <ul className="space-y-2.5 text-xs sm:text-[13px] text-white/65">
+                  <li>
+                    <a href="/termos-de-servico/" className="hover:text-white transition-colors"
+                      onClick={event => {
+                        if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                          event.preventDefault();
+                          onOpenTerms();
+                        }
+                      }}>
+                      {lang === 'pt' ? 'Termos de Serviço' : 'Terms of Service'}
+                    </a>
+                  </li>
                   <li>
                     <button
                       onClick={onOpenStory}

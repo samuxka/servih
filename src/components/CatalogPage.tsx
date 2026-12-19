@@ -29,6 +29,7 @@ interface CatalogPageProps {
   onOpenStory: () => void;
   onOpenContact: () => void;
   onOpenPrivacy: () => void;
+  onOpenTerms: () => void;
   onAddToCart: (product: ProductItem) => void;
   onSelectProduct: (product: ProductItem) => void;
 }
@@ -45,6 +46,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   onOpenStory,
   onOpenContact,
   onOpenPrivacy,
+  onOpenTerms,
   onAddToCart,
   onSelectProduct,
 }) => {
@@ -502,6 +504,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         onOpenStory={onOpenStory}
         onOpenContact={onOpenContact}
         onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
       />
     </div>
   );
