@@ -1,18 +1,26 @@
 import React, { useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
-import { Language } from '../data/siteData';
+import { ArrowRight, Check, Instagram } from 'lucide-react';
+import { Language } from '../data/types';
 import { ScrollBlurReveal } from './ScrollBlurReveal';
 
 interface CtaFooterSectionProps {
   lang: Language;
   onOpenStory: () => void;
   onOpenContact: () => void;
+  onOpenPrivacy: () => void;
 }
+
+export const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+    <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8A4 4 0 0 1 16 11.37m1.5-4.87h.01"/></g>
+  </svg>
+);
 
 export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
   lang,
   onOpenStory,
   onOpenContact,
+  onOpenPrivacy,
 }) => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
@@ -183,27 +191,6 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                     : 'Thank you for subscribing to Servih!'}
                 </p>
               )}
-
-              {/* 4 Social Icon Boxes */}
-              <div className="flex items-center gap-2.5">
-                {[
-                  { label: 'Instagram', href: '#contact', icon: 'IG' },
-                  { label: 'WhatsApp BR', href: 'https://wa.me/5575988162781', icon: 'BR' },
-                  { label: 'WhatsApp PT', href: 'https://wa.me/351917558100', icon: 'PT' },
-                  { label: 'E-mail', href: 'mailto:servih.r@gmail.com', icon: '@' },
-                ].map((soc) => (
-                  <a
-                    key={soc.label}
-                    href={soc.href}
-                    target={soc.href.startsWith('http') ? '_blank' : undefined}
-                    rel="noreferrer"
-                    title={soc.label}
-                    className="w-8 h-8 rounded-md border border-white/20 hover:border-[#facc15] hover:text-[#facc15] text-white/80 text-[11px] font-semibold flex items-center justify-center transition-colors"
-                  >
-                    {soc.icon}
-                  </a>
-                ))}
-              </div>
             </div>
 
             {/* Right 3 Columns: MENU, CONTACT, LEGAL */}
@@ -237,14 +224,6 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                   </li>
                   <li>
                     <a
-                      href="#categories"
-                      className="hover:text-white transition-colors"
-                    >
-                      {lang === 'pt' ? 'Categorias' : 'Categories'}
-                    </a>
-                  </li>
-                  <li>
-                    <a
                       href="#faq"
                       className="hover:text-white transition-colors"
                     >
@@ -260,7 +239,6 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                   {lang === 'pt' ? 'CONTATO' : 'CONTACT'}
                 </h5>
                 <div className="space-y-2 text-xs sm:text-[13px] text-white/65 leading-relaxed">
-                  <p className="text-white/90 font-medium">SERVIH Lar & Conforto</p>
                   <p>
                     Comunidade Riacho da Lama, 9978
                     <br />
@@ -307,19 +285,21 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                       className="hover:text-white transition-colors text-left cursor-pointer"
                     >
                       {lang === 'pt'
-                        ? 'Nossa História (Desde 2006)'
-                        : 'Our Story (Since 2006)'}
+                        ? 'Nossa História'
+                        : 'Our Story  '}
                     </button>
                   </li>
                   <li>
-                    <button
-                      onClick={onOpenContact}
-                      className="hover:text-white transition-colors text-left cursor-pointer"
-                    >
-                      {lang === 'pt'
-                        ? 'Política de Privacidade'
-                        : 'Privacy Policy'}
-                    </button>
+                    <a href="/politica-de-privacidade/"
+                      onClick={event => {
+                        if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                          event.preventDefault();
+                          onOpenPrivacy();
+                        }
+                      }}
+                      className="hover:text-white transition-colors">
+                      {lang === 'pt' ? 'Política de Privacidade' : 'Privacy Policy'}
+                    </a>
                   </li>
                   <li>
                     <button
@@ -329,16 +309,6 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                       {lang === 'pt'
                         ? 'Política de Trocas e Devoluções'
                         : 'Return Policy'}
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={onOpenStory}
-                      className="hover:text-white transition-colors text-left cursor-pointer"
-                    >
-                      {lang === 'pt'
-                        ? 'Propósito Social & Missões'
-                        : 'Social Purpose'}
                     </button>
                   </li>
                 </ul>
@@ -353,7 +323,7 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
               propósito para a vida. Todos os direitos reservados.
             </p>
             <p className="text-[#daab21]/80">
-              SERVIH • Brasil & Portugal
+              SERVIH
             </p>
           </div>
         </div>

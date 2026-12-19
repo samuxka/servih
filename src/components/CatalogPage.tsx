@@ -11,10 +11,9 @@ import {
   Layers,
 } from 'lucide-react';
 import {
-  CATEGORIES,
   Language,
   ProductItem,
-} from '../data/siteData';
+} from '../data/types';
 import { ScrollBlurReveal } from './ScrollBlurReveal';
 import { CtaFooterSection } from './CtaFooterSection';
 
@@ -29,6 +28,7 @@ interface CatalogPageProps {
   onOpenCart: () => void;
   onOpenStory: () => void;
   onOpenContact: () => void;
+  onOpenPrivacy: () => void;
   onAddToCart: (product: ProductItem) => void;
   onSelectProduct: (product: ProductItem) => void;
 }
@@ -44,6 +44,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   onOpenCart,
   onOpenStory,
   onOpenContact,
+  onOpenPrivacy,
   onAddToCart,
   onSelectProduct,
 }) => {
@@ -76,9 +77,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     return isNaN(num) ? 0 : num;
   };
 
-  const categories = new Map(
-    CATEGORIES.map(({ id, namePt, nameEn }) => [namePt.toLowerCase(), { id, namePt, nameEn }])
-  );
+  const categories = new Map<string, { id: string; namePt: string; nameEn: string }>();
   for (const product of products) {
     const key = product.categoryPt.toLowerCase();
     if (!categories.has(key)) {
@@ -212,8 +211,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
               <p className="text-sm sm:text-base text-white/80 leading-relaxed">
                 {lang === 'pt'
-                  ? 'Explore nosso Conjunto de Panelas Dubai (nas cores Rosé 13 Peças e Preto 8 Peças), utensílios de cozinha, cerâmicas e a linha BeeConfort.'
-                  : 'Explore our Dubai Cookware Set (in 13-Piece Rose and 8-Piece Matte Black), kitchen tools, ceramics, and BeeConfort line.'}
+                  ? 'Explore os produtos Servih, consulte as imagens e encontre opções para o seu lar.'
+                  : 'Explore Servih products, view photos, and find options for your home.'}
               </p>
             </div>
           </div>
@@ -473,10 +472,10 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
                       <div className="flex items-center gap-2 text-[15px] mt-1">
                         <span className="font-semibold text-[#2d2613]">
-                          {displayPrice}
+                          {product.hidePrice ? (lang === 'pt' ? 'Consulte o preço' : 'Request price') : displayPrice}
                         </span>
 
-                        {isSoldOut ? (
+                        {!product.hidePrice && (isSoldOut ? (
                           <span className="font-bold text-[#2d2613] uppercase text-xs tracking-wide">
                             {lang === 'pt' ? 'ESGOTADO' : 'SOLD OUT'}
                           </span>
@@ -486,7 +485,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                               {displayOldPrice}
                             </span>
                           )
-                        )}
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -502,6 +501,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         lang={lang}
         onOpenStory={onOpenStory}
         onOpenContact={onOpenContact}
+        onOpenPrivacy={onOpenPrivacy}
       />
     </div>
   );

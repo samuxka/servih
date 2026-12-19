@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
 import { Plus, Minus } from 'lucide-react';
-import { FAQS, Language } from '../data/siteData';
+import { Language, SiteFaq } from '../data/types';
 import { ScrollBlurReveal } from './ScrollBlurReveal';
 
 interface FaqSectionProps {
   lang: Language;
+  faqs: SiteFaq[];
 }
 
-export const FaqSection: React.FC<FaqSectionProps> = ({ lang }) => {
+export const FaqSection: React.FC<FaqSectionProps> = ({ lang, faqs }) => {
   // First item open or toggleable just like 00:24 -> 00:25 in video
   const [openId, setOpenId] = useState<number | null>(1);
 
   const toggle = (id: number) => {
     setOpenId((prev) => (prev === id ? null : id));
   };
+
+  if (!faqs.length) return null;
 
   return (
     <section
@@ -70,7 +73,7 @@ export const FaqSection: React.FC<FaqSectionProps> = ({ lang }) => {
 
           {/* Right Column: 5 Accordion Cards (00:24 - 00:25 in video) */}
           <div className="lg:col-span-7 space-y-3.5">
-            {FAQS.map((item) => {
+            {faqs.map((item) => {
               const isOpen = openId === item.id;
               return (
                 <div

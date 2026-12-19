@@ -1,23 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { ShoppingCart, Globe, ChevronDown, ArrowRight } from 'lucide-react';
-import { CATEGORIES, PRODUCTS, CategoryItem, Language, ProductItem } from './data/siteData';
+import { ShoppingCart, Globe } from 'lucide-react';
+import { Language, ProductItem, SiteSettings } from './data/types';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
-import { CategoriesSection } from './components/CategoriesSection';
-import { ProductsCarousel } from './components/ProductsCarousel';
+import { ProductsGrid } from './components/ProductsGrid';
 import { FaqSection } from './components/FaqSection';
 import { CtaFooterSection } from './components/CtaFooterSection';
 import { CatalogPage } from './components/CatalogPage';
+import { PrivacyPage } from './components/PrivacyPage';
 import { CartEntry, InteractiveDrawers } from './components/InteractiveDrawers';
 
-import { fetchPublicProducts } from './data/publicCatalog';
+import { fetchPublicProducts, fetchSiteSettings } from './data/publicCatalog';
+
+const isPrivacyPath = () => /^\/politica-de-privacidade\/?$/.test(window.location.pathname);
+type Page = 'home' | 'catalog' | 'privacy';
 
 export function App() {
   const [adminProducts, setAdminProducts] = useState<ProductItem[]>([]);
   const [catalogUnavailable, setCatalogUnavailable] = useState(false);
-  const products = [...adminProducts, ...PRODUCTS];
+  const products = adminProducts;
+  const [site, setSite] = useState<SiteSettings>({ slides: [], faqs: [], stats: [], aboutPt: null, aboutEn: null });
   const [lang, setLang] = useState<Language>('pt');
-  const [currentPage, setCurrentPage] = useState<'home' | 'catalog'>('home');
+  const [currentPage, setCurrentPage] = useState<Page>(() => isPrivacyPath() ? 'privacy' : 'home');
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(
@@ -25,10 +29,40 @@ export function App() {
   );
   const [isStoryOpen, setIsStoryOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
-  const [activeCategoryFilter, setActiveCategoryFilter] = useState<
-    string | null
-  >(null);
   const [showStickyNav, setShowStickyNav] = useState(false);
+
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      setCurrentPage(isPrivacyPath() ? 'privacy' : event.state?.servihPage === 'catalog' ? 'catalog' : 'home');
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    document.title = currentPage === 'privacy'
+      ? (lang === 'pt' ? 'Política de Privacidade | Servih' : 'Privacy Policy | Servih')
+      : 'SERVIH — Elegância para o lar, propósito para a vida';
+    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  }, [currentPage, lang]);
+
+  const openPrivacy = () => {
+    window.history.replaceState({ ...window.history.state, servihPage: currentPage }, '', window.location.href);
+    window.history.pushState({ servihPrivacyFrom: currentPage }, '', '/politica-de-privacidade/');
+    setCurrentPage('privacy');
+    window.scrollTo(0, 0);
+  };
+
+  const backFromPrivacy = () => {
+    if (window.history.state?.servihPrivacyFrom) {
+      window.history.back();
+    } else {
+      window.history.replaceState(null, '', '/');
+      setCurrentPage('home');
+      window.scrollTo(0, 0);
+    }
+  };
 
   useEffect(() => {
     const onScroll = () => {
@@ -39,6 +73,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (currentPage === 'privacy') return;
     const controller = new AbortController();
     fetchPublicProducts(controller.signal)
       .then((items) => {
@@ -81,31 +116,37 @@ export function App() {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
-  const handleSelectCategory = (cat: CategoryItem) => {
-    const label = lang === 'pt' ? cat.namePt : cat.nameEn;
-    setActiveCategoryFilter(label);
-    const el = document.getElementById('products');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+  const openCatalog = () => {
+    setCurrentPage('catalog');
+    window.scrollTo({ top: 0 });
   };
+
+  useEffect(() => {
+    if (currentPage === 'privacy') return;
+    const controller = new AbortController();
+    fetchSiteSettings(controller.signal).then(setSite).catch(() => {});
+    return () => controller.abort();
+  }, [currentPage]);
 
   const totalCartItems = cart.reduce((acc, item) => acc + item.qty, 0);
 
   return (
     <div className="min-h-screen bg-[#fdfbf7] text-[#2d2613] relative">
-      {currentPage === 'catalog' ? (
+      {currentPage === 'privacy' ? (
+        <PrivacyPage lang={lang} setLang={setLang} onBack={backFromPrivacy} />
+      ) : currentPage === 'catalog' ? (
         <CatalogPage
           products={products}
           catalogUnavailable={catalogUnavailable}
           lang={lang}
           setLang={setLang}
-          initialCategory={activeCategoryFilter}
+          initialCategory={null}
           cartCount={totalCartItems}
           onBackHome={() => setCurrentPage('home')}
           onOpenCart={() => setIsCartOpen(true)}
           onOpenStory={() => setIsStoryOpen(true)}
           onOpenContact={() => setIsContactOpen(true)}
+          onOpenPrivacy={openPrivacy}
           onAddToCart={handleAddToCart}
           onSelectProduct={(p) => setSelectedProduct(p)}
         />
@@ -116,7 +157,7 @@ export function App() {
             className={`fixed top-3 inset-x-0 z-40 px-4 sm:px-8 pointer-events-none transition-all duration-500 ${
               showStickyNav
                 ? 'opacity-100 translate-y-0'
-                : 'opacity-0 -translate-y-6'
+                : 'pointer-events-none opacity-0 -translate-y-6'
             }`}
           >
             <div className="relative max-w-6xl mx-auto bg-[#fdfbf7]/92 backdrop-blur-md border border-[#daab21]/30 rounded-full px-6 py-3 shadow-lg flex items-center justify-between pointer-events-auto">
@@ -129,43 +170,12 @@ export function App() {
                   {lang === 'pt' ? 'Sobre' : 'About'}
                 </a>
 
-                {/* Dropdown Categorias na Sticky Nav */}
-                <div className="relative group py-1">
-                  <a
-                    href="#categories"
-                    className="inline-flex items-center gap-1 hover:text-[#b58912] transition-colors cursor-pointer"
-                  >
-                    <span>{lang === 'pt' ? 'Categorias' : 'Categories'}</span>
-                    <ChevronDown className="w-3 h-3 transition-transform duration-200 group-hover:rotate-180 text-[#2d2613]/60 group-hover:text-[#b58912]" />
-                  </a>
-
-                  {/* Dropdown Menu Container */}
-                  <div className="absolute top-full left-0 pt-2 opacity-0 -translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto transition-all duration-200 z-50 min-w-[250px]">
-                    <div className="bg-[#fdfbf7]/98 backdrop-blur-xl border border-[#daab21]/30 rounded-2xl p-2 shadow-2xl space-y-1">
-                      {CATEGORIES.map((cat) => (
-                        <a
-                          key={cat.id}
-                          href="#categories"
-                          onClick={() => handleSelectCategory(cat)}
-                          className="flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-[#daab21]/15 text-[#2d2613] hover:text-[#b58912] transition-colors group/item"
-                        >
-                          <div className="flex flex-col">
-                            <span className="text-xs font-semibold">
-                              {lang === 'pt' ? cat.namePt : cat.nameEn}
-                            </span>
-                            <span className="text-[10px] text-[#786b4c]">
-                              {lang === 'pt' ? cat.countPt : cat.countEn}
-                            </span>
-                          </div>
-                          <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all text-[#b58912]" />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                <button onClick={openCatalog} className="hover:text-[#b58912] transition-colors">
+                  {lang === 'pt' ? 'Produtos' : 'Products'}
+                </button>
 
                 <button
-                  onClick={() => setCurrentPage('catalog')}
+                  onClick={openCatalog}
                   className="hover:text-[#b58912] transition-colors cursor-pointer"
                 >
                   {lang === 'pt' ? 'Catálogo' : 'Catalog'}
@@ -180,7 +190,7 @@ export function App() {
 
               {/* Mobile Left Link */}
               <button
-                onClick={() => setCurrentPage('catalog')}
+                onClick={openCatalog}
                 className="md:hidden text-xs font-semibold text-[#2d2613]"
               >
                 {lang === 'pt' ? 'Catálogo' : 'Catalog'}
@@ -225,41 +235,29 @@ export function App() {
             </div>
           </div>
 
-          {/* 1. Hero Section with Vertical Blind Transition & Preview Card */}
+          {/* Carrossel principal */}
           <HeroSection
             lang={lang}
             setLang={setLang}
             cartCount={totalCartItems}
             onOpenCart={() => setIsCartOpen(true)}
             onOpenStory={() => setIsStoryOpen(true)}
-            onSelectCategory={handleSelectCategory}
+            slides={site.slides}
+            hasFaq={Boolean(site.faqs?.length)}
+            onOpenCatalog={openCatalog}
           />
 
           {/* 2. About Us Section with Word-by-Word Scroll Reveal & Animated Counters */}
-          <AboutSection lang={lang} onOpenStory={() => setIsStoryOpen(true)} />
+          <AboutSection lang={lang} stats={site.stats || []} statement={(lang === 'pt' ? site.aboutPt : site.aboutEn) || undefined} onOpenStory={() => setIsStoryOpen(true)} />
 
-          {/* 3. Categories Asymmetric Bento Grid with "View More ↗" Hover Effect */}
-          <CategoriesSection
-            lang={lang}
-            onSelectCategory={handleSelectCategory}
-          />
-
-          {/* 4. Horizontal Product Slider with "Ver tudo" Link & Long Arrow Controls */}
-          <ProductsCarousel
-            products={products}
-            lang={lang}
-            activeCategoryFilter={activeCategoryFilter}
-            onClearFilter={() => setActiveCategoryFilter(null)}
-            onAddToCart={handleAddToCart}
-            onSelectProduct={(p) => setSelectedProduct(p)}
-            onOpenCatalog={() => setCurrentPage('catalog')}
-          />
+          <ProductsGrid products={products} lang={lang} onSelect={setSelectedProduct} onOpenCatalog={openCatalog} />
 
           {/* 5. FAQ Accordion Section with Blur-to-Clear Scroll Reveal */}
-          <FaqSection lang={lang} />
+          <FaqSection lang={lang} faqs={site.faqs || []} />
 
           {/* 6. Pre-Footer CTA Banner & Dark Servih Footer */}
           <CtaFooterSection
+            onOpenPrivacy={openPrivacy}
             lang={lang}
             onOpenStory={() => setIsStoryOpen(true)}
             onOpenContact={() => setIsContactOpen(true)}

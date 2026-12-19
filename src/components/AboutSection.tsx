@@ -1,5 +1,5 @@
 import React from 'react';
-import { Language, STATS } from '../data/siteData';
+import { Language, SiteStat } from '../data/types';
 import {
   ScrollBlurReveal,
   ScrollWordReveal,
@@ -8,17 +8,21 @@ import {
 
 interface AboutSectionProps {
   lang: Language;
+  statement?: string;
+  stats: SiteStat[];
   onOpenStory: () => void;
 }
 
 export const AboutSection: React.FC<AboutSectionProps> = ({
   lang,
+  statement,
+  stats,
   onOpenStory,
 }) => {
-  const statementText =
+  const statementText = statement || (
     lang === 'pt'
       ? 'Nossa coleção equilibra função, aconchego e beleza nos detalhes. Cada item essencial para o lar é cuidadosamente escolhido para facilitar o dia a dia, trazendo elegância atemporal e propósito verdadeiro para a sua casa.'
-      : 'Our collection balances function, warmth, and material beauty. Each kitchen essential is carefully chosen to make daily cooking easier while bringing timeless Mediterranean character into your home.';
+      : 'Our collection balances function, warmth, and material beauty. Each kitchen essential is carefully chosen to make daily cooking easier while bringing timeless Mediterranean character into your home.');
 
   return (
     <section
@@ -43,8 +47,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             />
 
             {/* 4 Animated Stats Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 pt-10 mt-10 border-t border-[#daab21]/25">
-              {STATS.map((stat, idx) => (
+            {stats.length > 0 && <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 pt-10 mt-10 border-t border-[#daab21]/25">
+              {stats.map((stat, idx) => (
                 <div key={idx} className="flex flex-col">
                   <div className="text-3xl sm:text-4xl font-semibold text-[#2d2613] tracking-tight mb-2">
                     <AnimatedCounter
@@ -58,7 +62,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   </p>
                 </div>
               ))}
-            </div>
+            </div>}
 
             {/* Discover Our Story Button */}
             <div className="mt-10">

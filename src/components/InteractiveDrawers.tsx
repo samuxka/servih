@@ -8,11 +8,8 @@ import {
   Mail,
   MapPin,
   ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  Layers,
 } from 'lucide-react';
-import { Language, ProductItem } from '../data/siteData';
+import { Language, ProductItem } from '../data/types';
 
 export interface CartEntry {
   product: ProductItem;
@@ -50,33 +47,9 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
   isContactOpen,
   onCloseContact,
 }) => {
-  const [selectedColor, setSelectedColor] = useState<string>('rose');
-  const [activePieceIdx, setActivePieceIdx] = useState(0);
-
-  useEffect(() => {
-    const firstColor = selectedProduct?.colorVariants?.[0]?.id || 'rose';
-    setSelectedColor(firstColor);
-    setActivePieceIdx(0);
-  }, [selectedProduct]);
-
-  const currentColorPieces =
-    selectedProduct?.pieces?.filter((p) => p.color === selectedColor) || [];
-  const activePiece = currentColorPieces[activePieceIdx] || currentColorPieces[0];
-  const activeVariant = selectedProduct?.colorVariants?.find(
-    (v) => v.id === selectedColor
-  );
-
-  const handlePrevPiece = () => {
-    if (currentColorPieces.length === 0) return;
-    setActivePieceIdx(
-      (prev) => (prev - 1 + currentColorPieces.length) % currentColorPieces.length
-    );
-  };
-
-  const handleNextPiece = () => {
-    if (currentColorPieces.length === 0) return;
-    setActivePieceIdx((prev) => (prev + 1) % currentColorPieces.length);
-  };
+  const [imageIndex, setImageIndex] = useState(0);
+  useEffect(() => { setImageIndex(0); }, [selectedProduct]);
+  const gallery = selectedProduct?.images?.length ? selectedProduct.images : selectedProduct ? [selectedProduct.image] : [];
 
   return (
     <>
@@ -136,7 +109,7 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
                           {lang === 'pt' ? product.namePt : product.nameEn}
                         </h4>
                         <p className="text-xs font-bold text-[#b58912] mt-0.5">
-                          {lang === 'pt' ? product.pricePt : product.priceEn}
+                          {!product.hidePrice && (lang === 'pt' ? product.pricePt : product.priceEn)}
                         </p>
                         <div className="flex items-center gap-2 mt-2">
                           <button
@@ -174,7 +147,7 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
                       cart
                         .map(
                           (c) =>
-                            `- ${c.qty}x ${c.product.namePt} (${c.product.pricePt})`
+                            `- ${c.qty}x ${c.product.namePt} ${c.product.hidePrice ? '' : `(${c.product.pricePt})`}`
                         )
                         .join('\n')
                   )}`}
@@ -195,337 +168,36 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
         </div>
       )}
 
-      {/* 2. Product Quick-View & Set Pieces Gallery Modal */}
       {selectedProduct && (
-        <div
-          onClick={onCloseProduct}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`bg-[#fdfbf7] rounded-2xl w-full p-5 sm:p-8 shadow-2xl border border-[#daab21]/30 relative my-auto max-h-[92vh] overflow-y-auto animate-text-blur-in ${
-              selectedProduct.isSet ? 'max-w-5xl' : 'max-w-2xl'
-            }`}
-          >
-            <button
-              onClick={onCloseProduct}
-              className="absolute top-4 right-4 z-20 p-2 rounded-full bg-[#f9f5e8] hover:bg-[#daab21]/25 text-[#2d2613] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            {selectedProduct.isSet && selectedProduct.pieces ? (
-              /* ── GALERIA COMPLETA DE PEÇAS DO CONJUNTO DUBAI ── */
+        <div onClick={onCloseProduct} className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
+          <div role="dialog" aria-modal="true" aria-label={lang === 'pt' ? selectedProduct.namePt : selectedProduct.nameEn}
+            onClick={e => e.stopPropagation()}
+            className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-[#fdfbf7] p-5 sm:p-8">
+            <button onClick={onCloseProduct} aria-label="Fechar" className="absolute right-4 top-4 rounded-full bg-[#f9f5e8] p-2"><X size={18} /></button>
+            <div className="grid items-start gap-6 pt-8 sm:grid-cols-2">
               <div>
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                  {/* Left: Main Piece Stage with Prev/Next Arrows */}
-                  <div className="lg:col-span-6">
-                    <div className="relative aspect-square rounded-2xl bg-[#f9f5e8] border border-[#daab21]/25 flex flex-col items-center justify-center p-8 overflow-hidden">
-                      {/* Piece Counter Pill */}
-                      <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 bg-[#2d2613] text-[#fef08a] text-[11px] font-semibold px-3 py-1 rounded-full">
-                        <Layers className="w-3.5 h-3.5 text-[#facc15]" />
-                        <span>
-                          {lang === 'pt'
-                            ? `Peça ${activePieceIdx + 1} de ${currentColorPieces.length}`
-                            : `Piece ${activePieceIdx + 1} of ${currentColorPieces.length}`}
-                        </span>
-                      </div>
-
-                      {/* Prev / Next Piece Controls */}
-                      <button
-                        onClick={handlePrevPiece}
-                        aria-label="Peça anterior"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-[#daab21] text-[#2d2613] shadow-md flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-
-                      {activePiece && (
-                        <img
-                          key={activePiece.id}
-                          src={activePiece.image}
-                          alt={
-                            lang === 'pt'
-                              ? activePiece.namePt
-                              : activePiece.nameEn
-                          }
-                          className={`w-full h-full object-contain animate-text-blur-in ${
-                            activePiece.image.startsWith('/napolitano') ||
-                            activePiece.image.startsWith('/doblo')
-                              ? 'drop-shadow-lg'
-                              : 'mix-blend-multiply'
-                          }`}
-                        />
-                      )}
-
-                      <button
-                        onClick={handleNextPiece}
-                        aria-label="Próxima peça"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-[#daab21] text-[#2d2613] shadow-md flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
-
-                      {/* Active Piece Name Caption Inside Stage */}
-                      {activePiece && (
-                        <div className="absolute bottom-4 inset-x-4 text-center">
-                          <span className="inline-block bg-white/95 backdrop-blur-xs text-[#2d2613] text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full border border-[#daab21]/30 shadow-xs">
-                            {lang === 'pt'
-                              ? activePiece.namePt
-                              : activePiece.nameEn}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Right: Set Info, Color Selector & Add to Cart */}
-                  <div className="lg:col-span-6 flex flex-col justify-between">
-                    <div>
-                      <span className="text-[11px] uppercase tracking-[0.2em] text-[#b58912] font-semibold block mb-1.5">
-                        {lang === 'pt'
-                          ? selectedProduct.categoryPt
-                          : selectedProduct.categoryEn}
-                      </span>
-
-                      <h3 className="text-2xl sm:text-3xl font-semibold text-[#2d2613] mb-2">
-                        {lang === 'pt'
-                          ? selectedProduct.namePt
-                          : selectedProduct.nameEn}
-                      </h3>
-
-                      {/* Price for Selected Color Set */}
-                      <div className="flex items-center gap-3 mb-5">
-                        <span className="text-2xl font-bold text-[#2d2613]">
-                          {activeVariant
-                            ? lang === 'pt'
-                              ? activeVariant.pricePt
-                              : activeVariant.priceEn
-                            : lang === 'pt'
-                            ? selectedProduct.pricePt
-                            : selectedProduct.priceEn}
-                        </span>
-                        {activeVariant?.oldPricePt && (
-                          <span className="text-sm text-[#786b4c] line-through">
-                            {lang === 'pt'
-                              ? activeVariant.oldPricePt
-                              : activeVariant.oldPriceEn}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Color Variant Selector (Rosé 13 Peças vs Preto 8 Peças) */}
-                      {selectedProduct.colorVariants && (
-                        <div className="mb-5">
-                          <label className="text-xs font-semibold uppercase tracking-wider text-[#786b4c] block mb-2.5">
-                            {lang === 'pt'
-                              ? 'Escolha a Cor do Conjunto:'
-                              : 'Select Set Color:'}
-                          </label>
-                          <div
-                            className={`grid gap-3 ${
-                              selectedProduct.colorVariants.length >= 3
-                                ? 'grid-cols-1 sm:grid-cols-3'
-                                : selectedProduct.colorVariants.length === 2
-                                ? 'grid-cols-2'
-                                : 'grid-cols-1'
-                            }`}
-                          >
-                            {selectedProduct.colorVariants.map((variant) => {
-                              const isSelected = selectedColor === variant.id;
-                              return (
-                                <button
-                                  key={variant.id}
-                                  onClick={() => {
-                                    setSelectedColor(variant.id);
-                                    setActivePieceIdx(0);
-                                  }}
-                                  className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-[#f9f5e8] border-[#daab21] ring-2 ring-[#daab21]/40 shadow-xs'
-                                      : 'bg-white/70 border-[#daab21]/20 hover:bg-[#f9f5e8]/60'
-                                  }`}
-                                >
-                                  <span
-                                    className="w-6 h-6 rounded-full shrink-0 border border-black/15 shadow-inner"
-                                    style={{ backgroundColor: variant.hex }}
-                                  />
-                                  <div className="min-w-0">
-                                    <span className="text-xs sm:text-sm font-semibold text-[#2d2613] block truncate">
-                                      {lang === 'pt'
-                                        ? variant.namePt
-                                        : variant.nameEn}
-                                    </span>
-                                    <span className="text-[11px] text-[#786b4c] block">
-                                      {lang === 'pt'
-                                        ? variant.pricePt
-                                        : variant.priceEn}
-                                    </span>
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      <p className="text-xs sm:text-sm text-[#786b4c] leading-relaxed mb-6">
-                        {lang === 'pt'
-                          ? selectedProduct.descPt
-                          : selectedProduct.descEn}
-                      </p>
-
-                      <button
-                        onClick={() => {
-                          const variantToAdd: ProductItem = activeVariant
-                            ? {
-                                ...selectedProduct,
-                                namePt: `${selectedProduct.namePt} — ${activeVariant.namePt}`,
-                                nameEn: `${selectedProduct.nameEn} — ${activeVariant.nameEn}`,
-                                pricePt: activeVariant.pricePt,
-                                priceEn: activeVariant.priceEn,
-                                image: activeVariant.coverImage,
-                              }
-                            : selectedProduct;
-                          onAddToCart(variantToAdd);
-                          onCloseProduct();
-                          onCloseStory();
-                        }}
-                        className="w-full py-3.5 rounded-xl bg-[#daab21] hover:bg-[#c59815] text-[#2d2613] font-semibold text-sm shadow-md transition-colors cursor-pointer"
-                      >
-                        {lang === 'pt'
-                          ? `Adicionar Conjunto (${
-                              activeVariant?.namePt || ''
-                            }) à Sacola`
-                          : `Add Set (${
-                              activeVariant?.nameEn || ''
-                            }) to Bag`}
-                      </button>
-                    </div>
-                  </div>
+                <div className="aspect-square rounded-xl bg-[#f9f5e8]">
+                  <img src={gallery[imageIndex] || selectedProduct.image} alt={lang === 'pt' ? selectedProduct.namePt : selectedProduct.nameEn}
+                    className="h-full w-full object-contain" />
                 </div>
-
-                {/* Bottom Grid: All Pieces That Compose This Set */}
-                <div className="mt-8 pt-6 border-t border-[#daab21]/25">
-                  <div className="flex items-center justify-between mb-4">
-                    <h4 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#2d2613]">
-                      {lang === 'pt'
-                        ? `Peças que compõem o Conjunto (${
-                            activeVariant?.namePt || ''
-                          }):`
-                        : `Pieces included in this Set (${
-                            activeVariant?.nameEn || ''
-                          }):`}
-                    </h4>
-                    <span className="text-xs text-[#786b4c]">
-                      {lang === 'pt'
-                        ? 'Clique em qualquer peça para ampliar'
-                        : 'Click any piece to zoom'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3">
-                    {currentColorPieces.map((piece, idx) => {
-                      const isCurrent = idx === activePieceIdx;
-                      return (
-                        <button
-                          key={piece.id}
-                          onClick={() => setActivePieceIdx(idx)}
-                          className={`group flex flex-col items-center p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
-                            isCurrent
-                              ? 'bg-[#f9f5e8] border-[#daab21] ring-2 ring-[#daab21]/40 shadow-xs'
-                              : 'bg-[#f9f5e8]/50 border-[#daab21]/15 hover:bg-[#f9f5e8] hover:border-[#daab21]/40'
-                          }`}
-                        >
-                          <div className="w-full aspect-square flex items-center justify-center p-1 mb-1.5">
-                            <img
-                              src={piece.image}
-                              alt={
-                                lang === 'pt' ? piece.namePt : piece.nameEn
-                              }
-                              className={`w-full h-full object-contain group-hover:scale-105 transition-transform ${
-                                piece.image.startsWith('/napolitano')
-                                  ? 'drop-shadow-xs'
-                                  : 'mix-blend-multiply'
-                              }`}
-                            />
-                          </div>
-                          <span className="text-[10.5px] font-medium text-[#2d2613] leading-tight line-clamp-2">
-                            {lang === 'pt' ? piece.namePt : piece.nameEn}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                {gallery.length > 1 && <div className="mt-3 grid grid-cols-5 gap-2">
+                  {gallery.map((image, i) => <button key={image} onClick={() => setImageIndex(i)}
+                    aria-label={`Foto ${i + 1}`} aria-pressed={i === imageIndex}
+                    className={`aspect-square overflow-hidden rounded-lg border-2 bg-[#f9f5e8] ${i === imageIndex ? 'border-[#b58912]' : 'border-transparent'}`}>
+                    <img src={image} alt="" className="h-full w-full object-contain" />
+                  </button>)}
+                </div>}
               </div>
-            ) : (
-              /* ── MODAL PADRÃO PARA PRODUTOS INDIVIDUAIS ── */
-              <div className="grid sm:grid-cols-2 gap-6 items-center">
-                <div className="aspect-square rounded-xl bg-[#f9f5e8] flex items-center justify-center p-6 border border-[#daab21]/15">
-                  <img
-                    src={selectedProduct.image}
-                    alt={
-                      lang === 'pt'
-                        ? selectedProduct.namePt
-                        : selectedProduct.nameEn
-                    }
-                    className="w-full h-full object-contain mix-blend-multiply"
-                  />
-                </div>
-
-                <div>
-                  <span className="text-[11px] uppercase tracking-[0.2em] text-[#b58912] font-semibold block mb-1.5">
-                    {lang === 'pt'
-                      ? selectedProduct.categoryPt
-                      : selectedProduct.categoryEn}
-                  </span>
-                  <h3 className="text-xl sm:text-2xl font-semibold text-[#2d2613] mb-2">
-                    {lang === 'pt'
-                      ? selectedProduct.namePt
-                      : selectedProduct.nameEn}
-                  </h3>
-                  <div className="flex items-center gap-2.5 mb-4">
-                    <span className="text-lg font-bold text-[#2d2613]">
-                      {lang === 'pt'
-                        ? selectedProduct.pricePt
-                        : selectedProduct.priceEn}
-                    </span>
-                    {(lang === 'pt'
-                      ? selectedProduct.oldPricePt
-                      : selectedProduct.oldPriceEn) && (
-                      <span className="text-sm text-[#786b4c] line-through">
-                        {lang === 'pt'
-                          ? selectedProduct.oldPricePt
-                          : selectedProduct.oldPriceEn}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs sm:text-sm text-[#786b4c] leading-relaxed mb-6">
-                    {lang === 'pt'
-                      ? selectedProduct.descPt
-                      : selectedProduct.descEn}
-                  </p>
-
-                  {selectedProduct.badge === 'SOLD_OUT' ? (
-                    <div className="w-full py-3 rounded-xl bg-[#2d2613]/15 text-[#2d2613] text-center text-xs font-bold uppercase tracking-wider">
-                      {lang === 'pt' ? 'Produto Esgotado' : 'Currently Sold Out'}
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        onAddToCart(selectedProduct);
-                        onCloseProduct();
-                        onCloseStory();
-                      }}
-                      className="w-full py-3.5 rounded-xl bg-[#daab21] hover:bg-[#c59815] text-[#2d2613] font-semibold text-sm shadow-sm transition-colors cursor-pointer"
-                    >
-                      {lang === 'pt' ? 'Adicionar à Sacola' : 'Add to Bag'}
-                    </button>
-                  )}
-                </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-[#b58912]">{lang === 'pt' ? selectedProduct.categoryPt : selectedProduct.categoryEn}</p>
+                <h3 className="mt-2 text-2xl font-semibold">{lang === 'pt' ? selectedProduct.namePt : selectedProduct.nameEn}</h3>
+                {!selectedProduct.hidePrice && <p className="mt-3 text-lg font-bold">{lang === 'pt' ? selectedProduct.pricePt : selectedProduct.priceEn}</p>}
+                <p className="my-5 text-sm text-[#786b4c]">{lang === 'pt' ? selectedProduct.descPt : selectedProduct.descEn}</p>
+                {selectedProduct.badge === 'SOLD_OUT' ? <p>{lang === 'pt' ? 'Produto esgotado' : 'Sold out'}</p> :
+                  <button onClick={() => { onAddToCart(selectedProduct); onCloseProduct(); }}
+                    className="w-full rounded-xl bg-[#daab21] px-4 py-3 font-semibold">{lang === 'pt' ? 'Adicionar à sacola' : 'Add to bag'}</button>}
               </div>
-            )}
+            </div>
           </div>
         </div>
       )}
