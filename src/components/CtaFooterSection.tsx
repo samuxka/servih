@@ -1,3 +1,4 @@
+import { WhatsAppLink } from './WhatsAppLink';
 import React, { useState } from 'react';
 import { ArrowRight, Check, Instagram } from 'lucide-react';
 import { Language } from '../data/types';
@@ -247,22 +248,22 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                     Laje - Bahia, CEP 45490-000
                   </p>
                   <p className="pt-1">
-                    <a
+                    <WhatsAppLink
                       href="https://wa.me/5575988162781"
                       target="_blank"
                       rel="noreferrer"
                       className="hover:text-[#facc15] transition-colors block"
                     >
                       🇧🇷 +55 (75) 98816-2781
-                    </a>
-                    <a
+                    </WhatsAppLink>
+                    <WhatsAppLink
                       href="https://wa.me/351917558100"
                       target="_blank"
                       rel="noreferrer"
                       className="hover:text-[#facc15] transition-colors block"
                     >
                       🇵🇹 +351 917 558 100
-                    </a>
+                    </WhatsAppLink>
                   </p>
                   <p>
                     <a

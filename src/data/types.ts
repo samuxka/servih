@@ -26,6 +26,7 @@ export interface ProductItem {
   id: number | string;
   priceAmount?: number;
   hidePrice?: boolean;
+  instagramUrl?: string | null;
   images?: string[];
   namePt: string;
   nameEn: string;

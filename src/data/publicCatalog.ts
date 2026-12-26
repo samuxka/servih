@@ -7,12 +7,13 @@ interface PublicProduct {
   category: string;
   price: number | null;
   hidePrice?: boolean;
+  instagramUrl?: string | null;
   available: boolean;
   imageUrl: string | null;
   images?: string[];
 }
 
-const apiUrl = (import.meta.env.VITE_API_URL || 'https://servih-sistema.onrender.com/api').replace(/\/+$/, '');
+export const apiUrl = (import.meta.env.VITE_API_URL || 'https://servih-sistema.onrender.com/api').replace(/\/+$/, '');
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const imageBase = apiUrl.replace(/\/api$/, '') + '/';
 function resolveImage(path: string) {
@@ -35,7 +36,7 @@ export async function fetchPublicProducts(signal: AbortSignal): Promise<ProductI
       descPt: product.description ?? '', descEn: product.description ?? '',
       pricePt: price, priceEn: price,
       priceAmount: hidePrice ? undefined : product.price!,
-      hidePrice, images,
+      hidePrice, images, instagramUrl: product.instagramUrl,
       image: images[0] || '/logo/logo-original.png',
       badge: product.available ? undefined : 'SOLD_OUT',
     };

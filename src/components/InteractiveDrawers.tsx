@@ -1,3 +1,4 @@
+import { WhatsAppLink } from './WhatsAppLink';
 import React, { useEffect, useState } from 'react';
 import {
   X,
@@ -141,7 +142,7 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
 
             {cart.length > 0 && (
               <div className="pt-4 border-t border-[#daab21]/25">
-                <a
+                <WhatsAppLink
                   href={`https://wa.me/5575988162781?text=${encodeURIComponent(
                     `Olá! Gostaria de finalizar meu pedido na SERVIH:\n` +
                       cart
@@ -161,7 +162,7 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
                       : 'Complete Order via WhatsApp'}
                   </span>
                   <ArrowUpRight className="w-4 h-4" />
-                </a>
+                </WhatsAppLink>
               </div>
             )}
           </div>
@@ -196,6 +197,13 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
                 {selectedProduct.badge === 'SOLD_OUT' ? <p>{lang === 'pt' ? 'Produto esgotado' : 'Sold out'}</p> :
                   <button onClick={() => { onAddToCart(selectedProduct); onCloseProduct(); }}
                     className="w-full rounded-xl bg-[#daab21] px-4 py-3 font-semibold">{lang === 'pt' ? 'Adicionar à sacola' : 'Add to bag'}</button>}
+                {selectedProduct.instagramUrl && (
+                  <a href={selectedProduct.instagramUrl} target="_blank" rel="noopener noreferrer"
+                    className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#805e00] underline">
+                    {lang === 'pt' ? 'Ver publicação no Instagram' : 'View Instagram post'}
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -322,7 +330,7 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
             </p>
 
             <div className="space-y-3.5 text-sm">
-              <a
+              <WhatsAppLink
                 href="https://wa.me/5575988162781"
                 target="_blank"
                 rel="noreferrer"
@@ -333,9 +341,9 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
                   🇧🇷 WhatsApp Brasil: +55 (75) 98816-2781
                 </span>
                 <ArrowUpRight className="w-4 h-4 text-[#b58912]" />
-              </a>
+              </WhatsAppLink>
 
-              <a
+              <WhatsAppLink
                 href="https://wa.me/351917558100"
                 target="_blank"
                 rel="noreferrer"
@@ -346,7 +354,7 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
                   🇵🇹 WhatsApp Portugal: +351 917 558 100
                 </span>
                 <ArrowUpRight className="w-4 h-4 text-[#b58912]" />
-              </a>
+              </WhatsAppLink>
 
               <a
                 href="mailto:servih.r@gmail.com"

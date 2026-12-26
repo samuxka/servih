@@ -1,3 +1,4 @@
+import { rememberReferral } from './components/WhatsAppLink';
 import React, { useEffect, useState } from 'react';
 import { ShoppingCart, Globe } from 'lucide-react';
 import { Language, ProductItem, SiteSettings } from './data/types';
@@ -21,6 +22,7 @@ const legalPageFromPath = (): 'privacy' | 'terms' | null => {
 type Page = 'home' | 'catalog' | 'privacy' | 'terms';
 
 export function App() {
+  useEffect(rememberReferral, []);
   const [adminProducts, setAdminProducts] = useState<ProductItem[]>([]);
   const [catalogUnavailable, setCatalogUnavailable] = useState(false);
   const products = adminProducts;
