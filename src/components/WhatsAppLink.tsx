@@ -35,13 +35,14 @@ export function WhatsAppLink({ href, children, ...props }: AnchorHTMLAttributes<
         signal: AbortSignal.timeout(8000)
       });
       if (!response.ok) throw new Error('Indicação indisponível');
-      const { code } = await response.json();
+      const { sellerName } = await response.json();
+      if (typeof sellerName !== 'string' || !sellerName.trim()) throw new Error('Vendedor indisponível');
       const url = new URL(href);
       const message = url.searchParams.get('text') || 'Olá! Gostaria de falar com a Servih.';
-      url.searchParams.set('text', `${message}\n\nCódigo de indicação Servih: ${code}`);
+      url.searchParams.set('text', `${message}\n\nIndicado por: ${sellerName}`);
       window.location.assign(url.href);
     } catch {
-      if (window.confirm('Não foi possível registrar a indicação. Deseja continuar para o WhatsApp sem o código?')) {
+      if (window.confirm('Não foi possível registrar a indicação. Deseja continuar para o WhatsApp sem a indicação?')) {
         window.location.assign(href);
       }
     } finally {
