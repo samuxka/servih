@@ -1,5 +1,5 @@
 import { WhatsAppLink } from './WhatsAppLink';
-import React, { useEffect, useState } from 'react';
+import type React from 'react';
 import {
   X,
   ShoppingBag,
@@ -24,9 +24,6 @@ interface InteractiveDrawersProps {
   cart: CartEntry[];
   onUpdateQty: (productId: ProductItem['id'], delta: number) => void;
   onRemoveItem: (productId: ProductItem['id']) => void;
-  selectedProduct: ProductItem | null;
-  onCloseProduct: () => void;
-  onAddToCart: (product: ProductItem) => void;
   isStoryOpen: boolean;
   onCloseStory: () => void;
   isContactOpen: boolean;
@@ -40,18 +37,11 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
   cart,
   onUpdateQty,
   onRemoveItem,
-  selectedProduct,
-  onCloseProduct,
-  onAddToCart,
   isStoryOpen,
   onCloseStory,
   isContactOpen,
   onCloseContact,
 }) => {
-  const [imageIndex, setImageIndex] = useState(0);
-  useEffect(() => { setImageIndex(0); }, [selectedProduct]);
-  const gallery = selectedProduct?.images?.length ? selectedProduct.images : selectedProduct ? [selectedProduct.image] : [];
-
   return (
     <>
       {/* 1. Shopping Cart Drawer */}
@@ -165,47 +155,6 @@ export const InteractiveDrawers: React.FC<InteractiveDrawersProps> = ({
                 </WhatsAppLink>
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {selectedProduct && (
-        <div onClick={onCloseProduct} className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
-          <div role="dialog" aria-modal="true" aria-label={lang === 'pt' ? selectedProduct.namePt : selectedProduct.nameEn}
-            onClick={e => e.stopPropagation()}
-            className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-[#fdfbf7] p-5 sm:p-8">
-            <button onClick={onCloseProduct} aria-label="Fechar" className="absolute right-4 top-4 rounded-full bg-[#f9f5e8] p-2"><X size={18} /></button>
-            <div className="grid items-start gap-6 pt-8 sm:grid-cols-2">
-              <div>
-                <div className="aspect-square rounded-xl bg-[#f9f5e8]">
-                  <img src={gallery[imageIndex] || selectedProduct.image} alt={lang === 'pt' ? selectedProduct.namePt : selectedProduct.nameEn}
-                    className="h-full w-full object-contain" />
-                </div>
-                {gallery.length > 1 && <div className="mt-3 grid grid-cols-5 gap-2">
-                  {gallery.map((image, i) => <button key={image} onClick={() => setImageIndex(i)}
-                    aria-label={`Foto ${i + 1}`} aria-pressed={i === imageIndex}
-                    className={`aspect-square overflow-hidden rounded-lg border-2 bg-[#f9f5e8] ${i === imageIndex ? 'border-[#b58912]' : 'border-transparent'}`}>
-                    <img src={image} alt="" className="h-full w-full object-contain" />
-                  </button>)}
-                </div>}
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-wider text-[#b58912]">{lang === 'pt' ? selectedProduct.categoryPt : selectedProduct.categoryEn}</p>
-                <h3 className="mt-2 text-2xl font-semibold">{lang === 'pt' ? selectedProduct.namePt : selectedProduct.nameEn}</h3>
-                {!selectedProduct.hidePrice && <p className="mt-3 text-lg font-bold">{lang === 'pt' ? selectedProduct.pricePt : selectedProduct.priceEn}</p>}
-                <p className="my-5 text-sm text-[#786b4c]">{lang === 'pt' ? selectedProduct.descPt : selectedProduct.descEn}</p>
-                {selectedProduct.badge === 'SOLD_OUT' ? <p>{lang === 'pt' ? 'Produto esgotado' : 'Sold out'}</p> :
-                  <button onClick={() => { onAddToCart(selectedProduct); onCloseProduct(); }}
-                    className="w-full rounded-xl bg-[#daab21] px-4 py-3 font-semibold">{lang === 'pt' ? 'Adicionar à sacola' : 'Add to bag'}</button>}
-                {selectedProduct.instagramUrl && (
-                  <a href={selectedProduct.instagramUrl} target="_blank" rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#805e00] underline">
-                    {lang === 'pt' ? 'Ver publicação no Instagram' : 'View Instagram post'}
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            </div>
           </div>
         </div>
       )}

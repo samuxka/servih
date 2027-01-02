@@ -1,5 +1,5 @@
 import { rememberReferral } from './components/WhatsAppLink';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShoppingCart, Globe } from 'lucide-react';
 import { Language, ProductItem, SiteSettings } from './data/types';
 import { HeroSection } from './components/HeroSection';
@@ -8,70 +8,84 @@ import { ProductsGrid } from './components/ProductsGrid';
 import { FaqSection } from './components/FaqSection';
 import { CtaFooterSection } from './components/CtaFooterSection';
 import { CatalogPage } from './components/CatalogPage';
+import { CatalogHeader } from './components/CatalogHeader';
+import { ProductPage } from './components/ProductPage';
+import { productPath, routeFromPath } from './data/storefrontRoutes';
 import { PrivacyPage } from './components/PrivacyPage';
 import { TermsPage } from './components/TermsPage';
 import { CartEntry, InteractiveDrawers } from './components/InteractiveDrawers';
 
 import { fetchPublicProducts, fetchSiteSettings } from './data/publicCatalog';
 
-const legalPageFromPath = (): 'privacy' | 'terms' | null => {
-  if (/^\/politica-de-privacidade\/?$/.test(window.location.pathname)) return 'privacy';
-  if (/^\/termos-de-servico\/?$/.test(window.location.pathname)) return 'terms';
-  return null;
-};
-type Page = 'home' | 'catalog' | 'privacy' | 'terms';
-
 export function App() {
   useEffect(rememberReferral, []);
-  const [adminProducts, setAdminProducts] = useState<ProductItem[]>([]);
+  const [loadedProducts, setLoadedProducts] = useState<ProductItem[] | null>(null);
   const [catalogUnavailable, setCatalogUnavailable] = useState(false);
-  const products = adminProducts;
+  const products = loadedProducts ?? [];
   const [site, setSite] = useState<SiteSettings>({ slides: [], faqs: [], stats: [], aboutPt: null, aboutEn: null });
   const [lang, setLang] = useState<Language>('pt');
-  const [currentPage, setCurrentPage] = useState<Page>(() => legalPageFromPath() || 'home');
+  const [route, setRoute] = useState(() => routeFromPath(window.location.pathname));
+  const currentPage = route.page;
+  const isLegalPage = currentPage === 'privacy' || currentPage === 'terms';
+  const product = route.page === 'product'
+    ? products.find((item) => String(item.id) === route.id)
+    : undefined;
+  const productName = product && (lang === 'pt' ? product.namePt : product.nameEn);
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(
-    null
-  );
   const [isStoryOpen, setIsStoryOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [showStickyNav, setShowStickyNav] = useState(false);
 
   useEffect(() => {
-    const onPopState = (event: PopStateEvent) => {
-      setCurrentPage(legalPageFromPath() || (event.state?.servihPage === 'catalog' ? 'catalog' : 'home'));
-      window.scrollTo(0, 0);
+    const onPopState = () => {
+      setRoute(routeFromPath(window.location.pathname));
+      setIsCartOpen(false);
+      window.scrollTo({ top: 0, behavior: 'instant' });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
-    document.title = currentPage === 'terms'
+    document.title = productName
+      ? `${productName} | Servih`
+      : currentPage === 'terms'
       ? (lang === 'pt' ? 'Termos de Serviço | Servih' : 'Terms of Service | Servih')
       : currentPage === 'privacy'
       ? (lang === 'pt' ? 'Política de Privacidade | Servih' : 'Privacy Policy | Servih')
       : 'SERVIH — Elegância para o lar, propósito para a vida';
     document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
-  }, [currentPage, lang]);
+  }, [currentPage, lang, productName]);
 
-  const openLegalPage = (page: 'privacy' | 'terms') => {
-    window.history.replaceState({ ...window.history.state, servihPage: currentPage }, '', window.location.href);
-    window.history.pushState({ servihLegalFrom: currentPage }, '', page === 'privacy' ? '/politica-de-privacidade/' : '/termos-de-servico/');
-    setCurrentPage(page);
-    window.scrollTo(0, 0);
+  useEffect(() => {
+    if (!product) return;
+    const canonicalPath = productPath(product);
+    if (canonicalPath !== window.location.pathname) {
+      window.history.replaceState(window.history.state, '', canonicalPath + window.location.search + window.location.hash);
+    }
+  }, [product, route]);
+
+  const navigate = (path: string, state: { servihLegalFrom?: boolean } = {}) => {
+    if (window.location.pathname === path) return;
+    window.history.pushState(state, '', path);
+    setRoute(routeFromPath(path));
+    setIsCartOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
-  const openPrivacy = () => openLegalPage('privacy');
-  const openTerms = () => openLegalPage('terms');
+
+  const openHome = () => navigate('/');
+  const openCatalog = () => navigate('/catalogo');
+  const openPrivacy = () => navigate('/politica-de-privacidade/', { servihLegalFrom: true });
+  const openTerms = () => navigate('/termos-de-servico/', { servihLegalFrom: true });
 
   const backFromLegal = () => {
     if (window.history.state?.servihLegalFrom) {
       window.history.back();
     } else {
       window.history.replaceState(null, '', '/');
-      setCurrentPage('home');
-      window.scrollTo(0, 0);
+      setRoute({ page: 'home' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   };
 
@@ -84,18 +98,16 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (currentPage === 'privacy' || currentPage === 'terms') return;
+    if (isLegalPage || loadedProducts) return;
+    setCatalogUnavailable(false);
     const controller = new AbortController();
     fetchPublicProducts(controller.signal)
-      .then((items) => {
-        setAdminProducts(items);
-        setCatalogUnavailable(false);
-      })
+      .then((items) => setLoadedProducts(items))
       .catch(() => {
         if (!controller.signal.aborted) setCatalogUnavailable(true);
       });
     return () => controller.abort();
-  }, [currentPage]);
+  }, [isLegalPage, loadedProducts]);
 
   const handleAddToCart = (product: ProductItem) => {
     setCart((prev) => {
@@ -127,13 +139,8 @@ export function App() {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
-  const openCatalog = () => {
-    setCurrentPage('catalog');
-    window.scrollTo({ top: 0 });
-  };
-
   useEffect(() => {
-    if (currentPage === 'privacy' || currentPage === 'terms') return;
+    if (currentPage !== 'home') return;
     const controller = new AbortController();
     fetchSiteSettings(controller.signal).then(setSite).catch(() => {});
     return () => controller.abort();
@@ -147,6 +154,47 @@ export function App() {
         <TermsPage lang={lang} setLang={setLang} onBack={backFromLegal} />
       ) : currentPage === 'privacy' ? (
         <PrivacyPage lang={lang} setLang={setLang} onBack={backFromLegal} />
+      ) : currentPage === 'product' ? (
+        <>
+          <CatalogHeader
+            lang={lang}
+            setLang={setLang}
+            cartCount={totalCartItems}
+            backLabel={lang === 'pt' ? 'Catálogo' : 'Catalog'}
+            onBack={openCatalog}
+            onBackHome={openHome}
+            onOpenCart={() => setIsCartOpen(true)}
+            onOpenStory={() => setIsStoryOpen(true)}
+          />
+          {product ? (
+            <ProductPage
+              key={product.id}
+              product={product}
+              products={products}
+              lang={lang}
+              onNavigate={navigate}
+              onAddToCart={(item) => {
+                handleAddToCart(item);
+                setIsCartOpen(true);
+              }}
+            />
+          ) : (
+            <main className="mx-auto max-w-[1440px] px-6 py-24 text-center text-[#786b4c]" role="status">
+              {catalogUnavailable
+                ? (lang === 'pt' ? 'O catálogo está temporariamente indisponível.' : 'The catalog is temporarily unavailable.')
+                : loadedProducts
+                  ? (lang === 'pt' ? 'Produto não encontrado.' : 'Product not found.')
+                  : (lang === 'pt' ? 'Carregando produto…' : 'Loading product…')}
+            </main>
+          )}
+          <CtaFooterSection
+            lang={lang}
+            onOpenStory={() => setIsStoryOpen(true)}
+            onOpenContact={() => setIsContactOpen(true)}
+            onOpenPrivacy={openPrivacy}
+            onOpenTerms={openTerms}
+          />
+        </>
       ) : currentPage === 'catalog' ? (
         <CatalogPage
           products={products}
@@ -155,14 +203,14 @@ export function App() {
           setLang={setLang}
           initialCategory={null}
           cartCount={totalCartItems}
-          onBackHome={() => setCurrentPage('home')}
+          onBackHome={openHome}
           onOpenCart={() => setIsCartOpen(true)}
           onOpenStory={() => setIsStoryOpen(true)}
           onOpenContact={() => setIsContactOpen(true)}
           onOpenPrivacy={openPrivacy}
           onOpenTerms={openTerms}
           onAddToCart={handleAddToCart}
-          onSelectProduct={(p) => setSelectedProduct(p)}
+          onNavigate={navigate}
         />
       ) : (
         <>
@@ -264,7 +312,7 @@ export function App() {
           {/* 2. About Us Section with Word-by-Word Scroll Reveal & Animated Counters */}
           <AboutSection lang={lang} stats={site.stats || []} statement={(lang === 'pt' ? site.aboutPt : site.aboutEn) || undefined} onOpenStory={() => setIsStoryOpen(true)} />
 
-          <ProductsGrid products={products} lang={lang} onSelect={setSelectedProduct} onOpenCatalog={openCatalog} />
+          <ProductsGrid products={products} lang={lang} onNavigate={navigate} onOpenCatalog={openCatalog} />
 
           {/* 5. FAQ Accordion Section with Blur-to-Clear Scroll Reveal */}
           <FaqSection lang={lang} faqs={site.faqs || []} />
@@ -280,7 +328,6 @@ export function App() {
         </>
       )}
 
-      {/* Interactive Drawers & Modals (available on both Home and Catalog pages) */}
       <InteractiveDrawers
         lang={lang}
         isCartOpen={isCartOpen}
@@ -288,9 +335,6 @@ export function App() {
         cart={cart}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
-        selectedProduct={selectedProduct}
-        onCloseProduct={() => setSelectedProduct(null)}
-        onAddToCart={handleAddToCart}
         isStoryOpen={isStoryOpen}
         onCloseStory={() => setIsStoryOpen(false)}
         isContactOpen={isContactOpen}

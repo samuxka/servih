@@ -1,10 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
   Search,
-  ShoppingCart,
-  User,
-  Globe,
   Plus,
   Check,
   SlidersHorizontal,
@@ -14,6 +10,10 @@ import {
   Language,
   ProductItem,
 } from '../data/types';
+import { productPath } from '../data/storefrontRoutes';
+import { CatalogHeader } from './CatalogHeader';
+import { ProductCardDescription } from './ProductCard';
+import { StorefrontLink } from './StorefrontLink';
 import { ScrollBlurReveal } from './ScrollBlurReveal';
 import { CtaFooterSection } from './CtaFooterSection';
 
@@ -31,7 +31,7 @@ interface CatalogPageProps {
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
   onAddToCart: (product: ProductItem) => void;
-  onSelectProduct: (product: ProductItem) => void;
+  onNavigate: (path: string) => void;
 }
 
 export const CatalogPage: React.FC<CatalogPageProps> = ({
@@ -48,7 +48,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   onOpenPrivacy,
   onOpenTerms,
   onAddToCart,
-  onSelectProduct,
+  onNavigate,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>(
     initialCategory || 'ALL'
@@ -112,8 +112,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     return 0;
   });
 
-  const handleQuickAdd = (e: React.MouseEvent, product: ProductItem) => {
-    e.stopPropagation();
+  const handleQuickAdd = (product: ProductItem) => {
     if (product.badge === 'SOLD_OUT') return;
     onAddToCart(product);
     setAddedId(product.id);
@@ -128,63 +127,16 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         </p>
       )}
       {/* Sticky Top Navbar with Logo Centered Relative to Page */}
-      <header className="sticky top-0 z-40 bg-[#fdfbf7]/90 backdrop-blur-md border-b border-[#daab21]/25 px-6 sm:px-10 lg:px-16 h-20 flex items-center justify-between">
-        {/* Left: Back to Home Button */}
-        <button
-          onClick={onBackHome}
-          className="group inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#2d2613] hover:text-[#b58912] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          <span>{lang === 'pt' ? 'Voltar ao Início' : 'Back to Home'}</span>
-        </button>
-
-        {/* Center: Official SERVIH Logo — Mathematically Centered Relative to Page */}
-        <button
-          onClick={onBackHome}
-          className="absolute left-1/2 -translate-x-1/2 group flex items-center gap-2.5 focus:outline-none cursor-pointer"
-        >
-          <img
-            src="/logo/symbol-yellow.png"
-            alt="Servih Bee Symbol"
-            className="h-8 sm:h-9 w-auto object-contain group-hover:scale-105 transition-transform"
-          />
-          <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#2d2613] group-hover:text-[#b58912] transition-colors">
-            Servih
-          </span>
-        </button>
-
-        {/* Right: Language, Cart, User */}
-        <div className="flex items-center gap-3 sm:gap-4">
-          <button
-            onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}
-            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider bg-[#f9f5e8] hover:bg-[#daab21] text-[#2d2613] px-3 py-1.5 rounded-full border border-[#daab21]/30 transition-colors cursor-pointer"
-          >
-            <Globe className="w-3.5 h-3.5 text-[#b58912]" />
-            <span>{lang === 'pt' ? 'PT' : 'EN'}</span>
-          </button>
-
-          <button
-            onClick={onOpenCart}
-            aria-label="Carrinho"
-            className="relative p-2 rounded-full bg-[#f9f5e8] hover:bg-[#daab21]/25 text-[#2d2613] transition-colors cursor-pointer"
-          >
-            <ShoppingCart className="w-[18px] h-[18px]" />
-            {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#daab21] text-[#2d2613] text-[10px] font-bold flex items-center justify-center">
-                {cartCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={onOpenStory}
-            aria-label="Nossa História"
-            className="hidden sm:flex p-2 rounded-full bg-[#f9f5e8] hover:bg-[#daab21]/25 text-[#2d2613] transition-colors cursor-pointer"
-          >
-            <User className="w-[18px] h-[18px]" />
-          </button>
-        </div>
-      </header>
+      <CatalogHeader
+        lang={lang}
+        setLang={setLang}
+        cartCount={cartCount}
+        backLabel={lang === 'pt' ? 'Voltar ao Início' : 'Back to Home'}
+        onBack={onBackHome}
+        onBackHome={onBackHome}
+        onOpenCart={onOpenCart}
+        onOpenStory={onOpenStory}
+      />
 
       {/* Catalog Hero Banner */}
       <section className="pt-10 pb-8 px-6 sm:px-10 lg:px-16 max-w-[1440px] mx-auto">
@@ -349,24 +301,21 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
               return (
                 <ScrollBlurReveal key={product.id} delayMs={(idx % 4) * 60}>
-                  <div
-                    onClick={() => onSelectProduct(product)}
-                    className="group cursor-pointer flex flex-col h-full"
-                  >
+                  <article className="group relative flex h-full flex-col">
                     {/* Warm Cream Product Tile */}
-                    <div className="relative aspect-square w-full rounded-xl bg-[#f9f5e8] border border-[#daab21]/15 overflow-hidden flex items-center justify-center p-7 transition-all duration-300 group-hover:border-[#daab21]/50 group-hover:shadow-md">
+                    <div className="relative aspect-square w-full rounded-xl bg-[#f9f5e8] border border-[#daab21]/15 overflow-hidden transition-all duration-300 group-hover:border-[#daab21]/50 group-hover:shadow-md">
                       {product.badge === 'SALE' && (
-                        <span className="absolute top-4 left-4 z-10 bg-[#c2410c] text-white text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-md shadow-xs">
+                        <span className="absolute top-4 left-4 z-[1] bg-[#c2410c] text-white text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-md shadow-xs">
                           {lang === 'pt' ? 'OFERTA' : 'ON SALE'}
                         </span>
                       )}
                       {product.badge === 'SOLD_OUT' && (
-                        <span className="absolute top-4 left-4 z-10 bg-[#2d2613] text-white text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-md shadow-xs">
+                        <span className="absolute top-4 left-4 z-[1] bg-[#2d2613] text-white text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-md shadow-xs">
                           {lang === 'pt' ? 'ESGOTADO' : 'SOLD OUT'}
                         </span>
                       )}
                       {product.badge === 'BESTSELLER' && (
-                        <span className="absolute top-4 left-4 z-10 bg-[#daab21] text-[#2d2613] text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-md shadow-xs">
+                        <span className="absolute top-4 left-4 z-[1] bg-[#daab21] text-[#2d2613] text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-md shadow-xs">
                           {lang === 'pt' ? 'MAIS VENDIDO' : 'BESTSELLER'}
                         </span>
                       )}
@@ -374,7 +323,6 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                       {/* Top-Right Color Swatches for Conjunto Dubai */}
                       {product.colorVariants && (
                         <div
-                          onClick={(e) => e.stopPropagation()}
                           className="absolute top-4 right-4 z-10 flex items-center gap-1.5 bg-white/90 backdrop-blur-xs px-2.5 py-1.5 rounded-full border border-[#daab21]/25 shadow-xs"
                         >
                           {product.colorVariants.map((variant) => (
@@ -402,8 +350,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
                       <img
                         src={displayImage}
-                        alt={lang === 'pt' ? product.namePt : product.nameEn}
-                        className={`w-full h-full object-contain rounded-lg group-hover:scale-105 transition-transform duration-500 ${
+                        alt=""
+                        className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none ${
                           displayImage.startsWith('/napolitano')
                             ? 'drop-shadow-md'
                             : 'mix-blend-multiply'
@@ -412,7 +360,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
                       {/* Bottom-Left Pill for Set Pieces ("Clique para ver as peças") */}
                       {product.isSet && (
-                        <span className="absolute bottom-4 left-4 z-10 inline-flex items-center gap-1.5 bg-[#2d2613]/90 text-[#fef08a] text-[10.5px] font-semibold px-3 py-1.5 rounded-full shadow-sm">
+                        <span className="absolute bottom-4 left-4 z-[1] inline-flex items-center gap-1.5 bg-[#2d2613]/90 text-[#fef08a] text-[10.5px] font-semibold px-3 py-1.5 rounded-full shadow-sm">
                           <Layers className="w-3.5 h-3.5 text-[#facc15]" />
                           <span>
                             {lang === 'pt'
@@ -424,11 +372,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
                       {!isSoldOut && (
                         <button
-                          onClick={(e) => handleQuickAdd(e, product)}
+                          onClick={() => handleQuickAdd(product)}
                           className={`absolute bottom-4 right-4 z-10 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold shadow-md transition-all duration-300 cursor-pointer ${
                             isAdded
                               ? 'bg-emerald-600 text-white opacity-100 scale-100'
-                              : 'bg-[#daab21] text-[#2d2613] opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 hover:bg-[#facc15]'
+                              : 'bg-[#daab21] text-[#2d2613] opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 focus-visible:opacity-100 focus-visible:translate-y-0 hover:bg-[#facc15]'
                           }`}
                         >
                           {isAdded ? (
@@ -468,8 +416,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                           )}
                         </div>
                         <h3 className="text-[14.5px] font-medium text-[#2d2613] group-hover:text-[#b58912] transition-colors mb-1">
-                          {lang === 'pt' ? product.namePt : product.nameEn}
+                          <StorefrontLink
+                            href={productPath(product)}
+                            onNavigate={onNavigate}
+                            className="after:absolute after:inset-0 after:z-[5] after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-[#b58912]"
+                          >
+                            {lang === 'pt' ? product.namePt : product.nameEn}
+                          </StorefrontLink>
                         </h3>
+                        <ProductCardDescription product={product} lang={lang} />
                       </div>
 
                       <div className="flex items-center gap-2 text-[15px] mt-1">
@@ -490,7 +445,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         ))}
                       </div>
                     </div>
-                  </div>
+                  </article>
                 </ScrollBlurReveal>
               );
             })}

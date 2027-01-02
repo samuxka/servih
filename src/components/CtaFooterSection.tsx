@@ -205,13 +205,13 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                 </h5>
                 <ul className="space-y-2.5 text-xs sm:text-[13px] text-white/65">
                   <li>
-                    <a href="#" className="hover:text-white transition-colors">
+                    <a href="/" className="hover:text-white transition-colors">
                       {lang === 'pt' ? 'Início' : 'Home'}
                     </a>
                   </li>
                   <li>
                     <a
-                      href="#about"
+                      href="/#about"
                       className="hover:text-white transition-colors"
                     >
                       {lang === 'pt' ? 'Sobre Nós' : 'About Us'}
@@ -219,7 +219,7 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                   </li>
                   <li>
                     <a
-                      href="#products"
+                      href="/#products"
                       className="hover:text-white transition-colors"
                     >
                       {lang === 'pt' ? 'Produtos' : 'Product'}
@@ -227,7 +227,7 @@ export const CtaFooterSection: React.FC<CtaFooterSectionProps> = ({
                   </li>
                   <li>
                     <a
-                      href="#faq"
+                      href="/#faq"
                       className="hover:text-white transition-colors"
                     >
                       {lang === 'pt' ? 'Perguntas Frequentes' : 'FAQ'}
